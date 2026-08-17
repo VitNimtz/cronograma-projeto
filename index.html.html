@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cosmos Work: Cronograma & Aprovações da Diretoria</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.css" rel="stylesheet">
+    
+    <style>
+        body, section, div, input, select, textarea, button {
+            transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+        }
+        .fc { --fc-border-color: #e2e8f0 !important; }
+        .dark .fc { --fc-border-color: #1e293b !important; }
+        .fc-scrollgrid { border: none !important; }
+        .fc-theme-standard td, .fc-theme-standard th {
+            border: 2px solid var(--bg-spacing) !important;
+            border-radius: 8px !important;
+        }
+        .fc-col-header-cell {
+            background-color: #0284c7 !important;
+            color: #ffffff !important;
+            padding: 6px 0 !important;
+            border: none !important;
+            font-weight: bold !important;
+            font-size: 0.85rem;
+        }
+        .dark .fc-col-header-cell { background-color: #0369a1 !important; }
+        .fc-event {
+            border-left: 4px solid #0284c7 !important;
+            color: #1a1a1a !important; 
+            padding: 3px 6px !important;
+            font-size: 0.75rem !important;
+            border-radius: 6px !important;
+            font-weight: 600 !important;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .dark .fc-event { color: #ffffff !important; }
+        .fc-toolbar { display: none !important; }
+
+        :root {
+            --bg-spacing: #f0f4f8;
+            --fc-bg-day: #ffffff;
+        }
+        .fc-daygrid-day {
+            background-color: var(--fc-bg-day) !important;
+            border-radius: 6px !important;
+            cursor: pointer;
+            min-height: 95px !important;
+        }
+        .fc-daygrid-day:hover { background-color: #f1f5f9 !important; }
+        .dark .fc-daygrid-day:hover { background-color: #1e293b !important; }
+
+        .aba-ativa {
+            background-color: #0284c7 !important;
+            color: #ffffff !important;
+        }
+    </style>
+</head>
+<body id="corpo" class="bg-[#f0f4f8] text-[#1e293b] font-sans min-h-screen pb-12">
+
+    <!-- HEADER DO CRONOGRAMA -->
+    <header class="max-w-7xl mx-auto px-6 pt-6 flex justify-between items-center flex-wrap gap-4">
+        <div class="flex items-center gap-3">
+            <span class="text-3xl">🚀</span>
+            <div>
+                <h1 class="text-xl font-black uppercase tracking-widest text-sky-950 dark:text-sky-400">Cosmos Work</h1>
+                <p class="text-xs text-gray-500 dark:text-slate-400 font-medium">Gestão Interna, Cronograma & Aprovações da Diretoria</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-3 bg-white dark:bg-[#131a26] p-2 rounded-xl shadow-xs border border-slate-200 dark:border-[#1e293b]">
+            <button onclick="alternarModoEscuro()" class="text-sm px-3 py-1.5 rounded-lg bg-sky-100 dark:bg-sky-950/50 text-sky-900 dark:text-sky-300 font-bold cursor-pointer" id="btn-dark">🌙 Modo Escuro</button>
+            <div class="h-4 w-[1px] bg-slate-200 dark:bg-slate-800"></div>
+            <button onclick="exportarDados()" class="text-xs text-gray-500 hover:text-sky-600 transition-colors cursor-pointer font-semibold">📥 Backup Json</button>
+            <button onclick="document.getElementById('input-importar').click()" class="text-xs text-gray-500 hover:text-sky-600 transition-colors cursor-pointer font-semibold">📤 Importar</button>
+            <input type="file" id="input-importar" class="hidden" onchange="importarDados(event)">
+        </div>
+    </header>
+
+    <div class="max-w-7xl mx-auto p-6 space-y-6">
+        
+        <!-- ALERTAS AUTOMÁTICOS DE RISCO DE PROJETO -->
+        <div id="painel-alertas-risco" class="hidden bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-4 rounded-2xl flex items-start gap-3">
+            <span class="text-2xl">⚠️</span>
+            <div class="flex-1 text-xs space-y-1">
+                <h4 class="font-bold text-amber-900 dark:text-amber-300 uppercase tracking-wider">Módulo Automático de Gestão de Riscos</h4>
+                <div id="conteudo-alertas-risco" class="text-amber-800 dark:text-amber-400 space-y-1"></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- PAINEL PRINCIPAL (ESQUERDA - 2 COLUNAS) -->
+            <div class="lg:col-span-2 space-y-6">
+                
+                <!-- NAVEGAÇÃO ENTRE VISUALIZAÇÕES -->
+                <div class="bg-white dark:bg-[#131a26] p-2 rounded-2xl shadow-xs border border-slate-200 dark:border-[#1e293b] flex justify-between items-center flex-wrap gap-2">
+                    <div class="flex gap-1.5 overflow-x-auto">
+                        <button onclick="trocarVisao('calendario')" id="btn-visao-calendario" class="aba-ativa text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer">📅 Calendário</button>
+                        <button onclick="trocarVisao('kanban')" id="btn-visao-kanban" class="text-xs font-bold px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer">📋 Quadro Kanban</button>
+                        <button onclick="trocarVisao('gantt')" id="btn-visao-gantt" class="text-xs font-bold px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer">📊 Gantt (Timeline)</button>
+                        <button onclick="trocarVisao('lista')" id="btn-visao-lista" class="text-xs font-bold px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer">📑 Lista Detalhada</button>
+                    </div>
+
+                    <!-- Filtro por Responsável -->
+                    <select id="filtro-responsavel" onchange="aplicarFiltrosGerais()" class="text-xs font-semibold bg-slate-100 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800 outline-none">
+                        <option value="todos">👥 Todos os Responsáveis</option>
+                    </select>
+                </div>
+
+                <!-- CONTEÚDO DAS VISUALIZAÇÕES -->
+                
+                <!-- 1. VISÃO CALENDÁRIO -->
+                <section id="card-calendario" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+                            <div>
+                                <h2 class="text-xl font-bold tracking-tight dark:text-white">📅 Calendário do Cronograma</h2>
+                                <p class="text-xs text-gray-400">Clique no dia para registrar novas entregas.</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="calendar.prev()" class="bg-sky-100 dark:bg-sky-950/40 text-sky-900 dark:text-sky-300 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">◀</button>
+                                <h3 id="calendar-title" class="text-xs font-bold bg-slate-50 dark:bg-[#1e293b] text-slate-800 dark:text-slate-200 px-4 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800 min-w-[120px] text-center">Mês</h3>
+                                <button onclick="calendar.next()" class="bg-sky-100 dark:bg-sky-950/40 text-sky-900 dark:text-sky-300 px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer">▶</button>
+                            </div>
+                        </div>
+                        <div id="calendario"></div>
+                    </div>
+                </section>
+
+                <!-- 2. VISÃO KANBAN -->
+                <section id="card-kanban" class="hidden space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <!-- Coluna A Fazer / Andamento -->
+                        <div class="bg-white dark:bg-[#131a26] p-4 rounded-2xl border border-slate-200 dark:border-[#1e293b] space-y-3">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-slate-500 border-b pb-2 dark:border-slate-800">⏳ Em Execução / A Fazer</h4>
+                            <div id="kanban-fazer-andamento" class="space-y-2 min-h-[150px]"></div>
+                        </div>
+                        <!-- Coluna Em Aprovação da Diretoria -->
+                        <div class="bg-white dark:bg-[#131a26] p-4 rounded-2xl border border-sky-200 dark:border-sky-900/50 space-y-3">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-sky-600 border-b pb-2 dark:border-slate-800">🏛️ Em Aprovação da Diretoria</h4>
+                            <div id="kanban-diretoria" class="space-y-2 min-h-[150px]"></div>
+                        </div>
+                        <!-- Coluna Concluídos / Aprovados -->
+                        <div class="bg-white dark:bg-[#131a26] p-4 rounded-2xl border border-slate-200 dark:border-[#1e293b] space-y-3">
+                            <h4 class="font-bold text-xs uppercase tracking-wider text-emerald-600 border-b pb-2 dark:border-slate-800">✅ Concluídos & Aprovados</h4>
+                            <div id="kanban-concluido" class="space-y-2 min-h-[150px]"></div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- 3. VISÃO GANTT (TIMELINE) -->
+                <section id="card-gantt" class="hidden bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+                    <h3 class="text-lg font-bold dark:text-white">📊 Gráfico de Gantt (Linha do Tempo das Tarefas)</h3>
+                    <div id="container-gantt-linhas" class="space-y-3"></div>
+                </section>
+
+                <!-- 4. VISÃO LISTA DETALHADA -->
+                <section id="card-lista-detalhada" class="hidden bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+                    <h3 class="text-lg font-bold dark:text-white">📑 Lista Completa de Entregas & Status</h3>
+                    <div id="container-tabela-detalhada" class="overflow-x-auto"></div>
+                </section>
+
+                <!-- SEÇÃO DASHBOARD DE STATUS -->
+                <section id="card-grafico" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-2">
+                    <h3 class="text-lg font-bold dark:text-white">📊 Distribuição dos Status do Projeto</h3>
+                    <div class="w-full pt-2">
+                        <canvas id="graficoStatus" class="max-h-[200px]"></canvas>
+                    </div>
+                </section>
+
+            </div>
+
+            <!-- BARRA LATERAL (DIREITA - 1 COLUNA) -->
+            <section class="space-y-6">
+                
+                <!-- METRICAS DO PROJETO -->
+                <div id="card-kpi" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h2 class="text-xl font-bold tracking-tight dark:text-white">📈 Métricas do Projeto</h2>
+                        <button onclick="limparTudoComSeguranca()" class="text-[11px] text-gray-400 hover:text-red-500 transition-colors cursor-pointer">🔄 Resetar</button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 text-center">
+                        <div class="bg-sky-50 dark:bg-sky-950/30 p-3 rounded-xl border border-sky-100 dark:border-sky-900/30">
+                            <p class="text-[10px] font-bold text-sky-900 dark:text-sky-300 uppercase">Total Entregas</p>
+                            <p id="txt-kpi-total" class="text-2xl font-black text-sky-700 dark:text-sky-200">0</p>
+                        </div>
+                        <div class="bg-emerald-50 dark:bg-emerald-950/30 p-3 rounded-xl border border-emerald-100 dark:border-emerald-900/30">
+                            <p class="text-[10px] font-bold text-emerald-900 dark:text-emerald-300 uppercase">Progresso Concluído</p>
+                            <p id="txt-kpi-percent" class="text-2xl font-black text-emerald-700 dark:text-emerald-300">0%</p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                        <div class="bg-sky-50 dark:bg-sky-950/20 p-2 rounded-lg border border-sky-100 dark:border-sky-900/20">
+                            <p class="text-[9px] font-semibold text-sky-800 dark:text-sky-400">Em Diretoria</p>
+                            <p id="txt-kpi-diretoria" class="font-bold text-sky-700 dark:text-sky-300">0</p>
+                        </div>
+                        <div class="bg-rose-50 dark:bg-rose-950/20 p-2 rounded-lg border border-rose-100 dark:border-rose-900/20">
+                            <p class="text-[9px] font-semibold text-rose-800 dark:text-rose-400">Atrasadas</p>
+                            <p id="txt-kpi-atrasadas" class="font-bold text-rose-700 dark:text-rose-300">0</p>
+                        </div>
+                        <div class="bg-purple-50 dark:bg-purple-950/20 p-2 rounded-lg border border-purple-100 dark:border-purple-900/20">
+                            <p class="text-[9px] font-semibold text-purple-800 dark:text-purple-400">Concluídas</p>
+                            <p id="txt-kpi-concluidas" class="font-bold text-purple-700 dark:text-purple-300">0</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PRÓXIMAS ENTREGAS DA EQUIPE -->
+                <div id="card-lista" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-base font-bold dark:text-white">📌 Próximos Vencimentos</h3>
+                        <span id="contador-entregas" class="text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 px-2 py-0.5 rounded-full">0 tarefas</span>
+                    </div>
+
+                    <div id="container-lista-entregas" class="space-y-2.5 max-h-[220px] overflow-y-auto pr-1">
+                        <p class="text-xs text-gray-400 italic text-center py-2">Nenhuma tarefa agendada.</p>
+                    </div>
+                </div>
+
+                <!-- NOTAS & ATAS DA REUNIÃO DA DIRETORIA -->
+                <div id="card-notes" class="bg-white p-6 rounded-2xl shadow-xs border border-slate-200 space-y-3">
+                    <h3 class="text-base font-bold dark:text-white">📝 Atas & Decisões da Diretoria</h3>
+                    <div class="flex gap-2">
+                        <input id="input-nova-nota" type="text" placeholder="Anotação de reunião ou decisão..." class="flex-1 bg-slate-50 border border-slate-200 dark:border-slate-800 rounded-xl p-2 text-xs outline-none focus:border-sky-400 text-gray-800 dark:bg-[#1e293b] dark:text-[#f8fafc]">
+                        <button onclick="adicionarNota()" class="bg-sky-600 hover:bg-sky-700 text-white px-3 rounded-xl text-sm font-bold cursor-pointer">+</button>
+                    </div>
+                    <div id="container-notas" class="space-y-2 max-h-[140px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- BOTAO NOVO EVENTO -->
+                <button onclick="abrirModalEvento()" class="w-full bg-sky-600 hover:bg-sky-700 text-white py-3.5 px-4 rounded-xl font-bold text-sm transition-all shadow-md cursor-pointer flex items-center justify-center gap-2">
+                    <span>➕</span> Criar Nova Tarefa / Marco
+                </button>
+            </section>
+        </div>
+
+    </div>
+
+    <!-- MODAL DE CRIAÇÃO / EDIÇÃO DE TAREFA -->
+    <div id="modalEvento" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-[#131a26] w-full max-w-lg p-6 rounded-2xl shadow-xl border border-slate-200 dark:border-[#1e293b] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <h3 id="modal-titulo-cabecalho" class="text-lg font-bold text-slate-900 dark:text-white">Cadastrar Tarefa no Cronograma</h3>
+                <button onclick="fecharModalEvento()" class="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer">✕</button>
+            </div>
+            
+            <div class="space-y-3 text-xs text-gray-800 dark:text-slate-200">
+                <input type="hidden" id="evento-id">
+                
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Título da Entrega ou Marco *</label>
+                    <input id="evento-titulo" type="text" placeholder="Ex: Relatório Financeiro Q3, Aprovação de Orçamento" class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2.5 text-gray-800 dark:text-white font-medium outline-none focus:border-sky-500">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">👤 Responsável *</label>
+                        <input id="evento-responsavel" type="text" placeholder="Ex: Diretor Carlos, Ana Lima" class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">🏷️ Categoria / Tag</label>
+                        <input id="evento-categoria" type="text" placeholder="Ex: Financeiro, TI, Marketing" class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white">
+                    </div>
+                </div>
+
+                <!-- PERÍODO: INÍCIO E TÉRMINO -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">📅 Data de Início *</label>
+                        <input id="evento-data-inicio" type="date" class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">📅 Data de Término / Prazo *</label>
+                        <input id="evento-data-fim" type="date" class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Status / Fluxo de Aprovação</label>
+                        <select id="evento-status" class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white">
+                            <option value="fazer">⏳ A Fazer</option>
+                            <option value="andamento">🔄 Em Andamento</option>
+                            <option value="diretoria">🏛️ Em Aprovação da Diretoria</option>
+                            <option value="concluido">✅ Concluído & Aprovado</option>
+                            <option value="reprovado">🚫 Reprovado / Necessita Ajustes</option>
+                            <option value="atrasado">⚠️ Atrasado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Nível de Prioridade</label>
+                        <select id="evento-prioridade" class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white">
+                            <option value="baixa">🟢 Baixa</option>
+                            <option value="media" selected>🟡 Média</option>
+                            <option value="alta">🟠 Alta</option>
+                            <option value="critica">🔴 CRÍTICA 🚨</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 bg-slate-50 dark:bg-[#1e293b] p-2.5 rounded-lg border border-slate-200 dark:border-slate-800">
+                    <input id="evento-e-marco" type="checkbox" class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500 cursor-pointer">
+                    <label for="evento-e-marco" class="text-xs font-bold cursor-pointer">💎 Definir como Marco do Projeto (Milestone da Diretoria)</label>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">🔗 Link de Anexo / Documento de Aprovação</label>
+                    <input id="evento-anexo" type="url" placeholder="https://docs.google.com/..." class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">Descrição & Requisitos</label>
+                    <textarea id="evento-descricao" rows="2" placeholder="Especificações, diretrizes da diretoria..." class="w-full bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-2 text-gray-800 dark:text-white"></textarea>
+                </div>
+
+                <!-- SUBTAREFAS / CHECKLIST -->
+                <div>
+                    <label class="block text-[10px] font-bold uppercase text-gray-400 mb-1">☑️ Subtarefas / Checklist</label>
+                    <div class="flex gap-2 mb-2">
+                        <input id="input-subtarefa-nova" type="text" placeholder="Adicionar item de verificação..." class="flex-1 bg-slate-50 dark:bg-[#1e293b] border border-slate-200 dark:border-slate-800 rounded-lg p-1.5 text-xs text-gray-800 dark:text-white">
+                        <button type="button" onclick="adicionarSubtarefaFormulario()" class="bg-sky-600 text-white px-3 rounded-lg font-bold">+</button>
+                    </div>
+                    <div id="container-subtarefas-form" class="space-y-1.5 max-h-[100px] overflow-y-auto"></div>
+                </div>
+
+                <div class="pt-2 flex gap-2">
+                    <button type="button" onclick="fecharModalEvento()" class="flex-1 bg-slate-100 dark:bg-slate-800 py-2.5 rounded-xl font-bold cursor-pointer text-gray-800 dark:text-slate-200">Cancelar</button>
+                    <button type="button" onclick="salvarEvento()" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white py-2.5 rounded-xl font-bold cursor-pointer">Salvar no Cronograma</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE VISUALIZAÇÃO DE DETALHES -->
+    <div id="modalVerEvento" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white dark:bg-[#131a26] w-full max-w-md p-6 rounded-2xl shadow-xl border border-slate-200 dark:border-[#1e293b] space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center">
+                <h3 id="ver-evento-titulo" class="text-lg font-bold text-sky-950 dark:text-white truncate pr-2">Entrega do Projeto</h3>
+                <button onclick="fecharModalVerEvento()" class="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer">✕</button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div class="flex justify-between items-center bg-slate-50 dark:bg-[#1e293b] p-3 rounded-xl">
+                    <div>
+                        <p class="text-[10px] font-bold text-gray-400 uppercase">Responsável</p>
+                        <p id="ver-evento-responsavel" class="font-bold text-sky-600 dark:text-sky-400">Pessoa</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase">Período / Prazo</p>
+                        <p id="ver-evento-datas" class="font-bold text-slate-800 dark:text-slate-200">00/00 - 00/00</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase">Status Atual</p>
+                        <p id="ver-evento-status-badge" class="font-bold">Em Andamento</p>
+                    </div>
+                    <div class="p-2.5 rounded-xl border border-slate-100 dark:border-slate-800">
+                        <p class="text-[10px] font-bold text-gray-400 uppercase">Prioridade</p>
+                        <p id="ver-evento-prioridade-badge" class="font-bold">Média</p>
+                    </div>
+                </div>
+
+                <div id="box-anexo" class="hidden bg-slate-50 dark:bg-[#1e293b] p-2.5 rounded-xl border border-slate-200 dark:border-slate-800">
+                    <p class="text-[10px] font-bold uppercase text-gray-400">Documento Anexo</p>
+                    <a id="ver-evento-anexo" href="#" target="_blank" class="text-sky-600 dark:text-sky-400 font-bold underline truncate block">Acessar Documento do Projeto 🔗</a>
+                </div>
+
+                <div class="bg-sky-50/60 dark:bg-sky-950/20 p-3.5 rounded-xl border border-sky-100 dark:border-sky-900/20">
+                    <p class="text-[10px] font-bold uppercase text-sky-600 dark:text-sky-400 mb-1">Descrição / Diretrizes</p>
+                    <p id="ver-evento-descricao" class="text-slate-700 dark:text-slate-300 whitespace-pre-line leading-relaxed">Sem detalhes.</p>
+                </div>
+
+                <!-- SUBTAREFAS EM MODO DE VISUALIZAÇÃO -->
+                <div class="p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2">
+                    <p class="text-[10px] font-bold uppercase text-gray-400">Subtarefas / Checklist</p>
+                    <div id="ver-evento-subtarefas" class="space-y-1.5"></div>
+                </div>
+
+                <!-- BOTÕES DE AÇÃO RÁPIDA -->
+                <div class="space-y-2 pt-2">
+                    <div class="flex gap-2">
+                        <button onclick="alterarStatusDiretoria('concluido')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-bold cursor-pointer">
+                            ✅ Aprovar (Concluído)
+                        </button>
+                        <button onclick="alterarStatusDiretoria('diretoria')" class="flex-1 bg-sky-600 hover:bg-sky-700 text-white py-2 rounded-xl text-xs font-bold cursor-pointer">
+                            🏛️ Enviar p/ Diretoria
+                        </button>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="abrirModalEdicao()" class="flex-1 bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 py-2 rounded-xl text-xs font-bold cursor-pointer">
+                            ✏️ Editar Campos
+                        </button>
+                        <button id="btn-excluir-evento" class="bg-red-100 hover:bg-red-200 text-red-700 dark:bg-red-950/40 dark:text-red-400 px-3 rounded-xl text-xs font-bold cursor-pointer">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/index.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.11/locales/pt-br.global.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        let calendar;
+        let graficoStatus;
+        let tarefas = [];
+        let notas = [];
+        let subtarefasFormTemp = [];
+        let eventoAtualSelecionado = null;
+        let visaoAtual = 'calendario';
+
+        // STATUS COM SUPORTE À APROVAÇÃO DA DIRETORIA E RISCOS
+        const STATUS_CONFIG = {
+            fazer: { rotulo: "⏳ A Fazer", bg: "#f1f5f9", border: "#64748b", text: "#334155" },
+            andamento: { rotulo: "🔄 Em Andamento", bg: "#fef3c7", border: "#f59e0b", text: "#78350f" },
+            diretoria: { rotulo: "🏛️ Em Aprovação da Diretoria", bg: "#e0f2fe", border: "#0284c7", text: "#0369a1" },
+            concluido: { rotulo: "✅ Concluído & Aprovado", bg: "#d1fae5", border: "#10b981", text: "#065f46" },
+            reprovado: { rotulo: "🚫 Reprovado / Ajustar", bg: "#fce7f3", border: "#ec4899", text: "#9d174d" },
+            atrasado: { rotulo: "⚠️ Atrasado", bg: "#ffe4e6", border: "#f43f5e", text: "#9f1239" }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            carregarDados();
+            verificarAtrasosEAlertasDeRisco();
+            reconstruirCalendario();
+            inicializarGraficoStatus();
+            atualizarInterfaceDashboard();
+            renderizarNotas();
+        });
+
+        function carregarDados() {
+            try { tarefas = JSON.parse(localStorage.getItem('cosmosWorkTarefas')) || []; } catch(e) { tarefas = []; }
+            try { notas = JSON.parse(localStorage.getItem('cosmosWorkNotas')) || []; } catch(e) { notas = []; }
+
+            if (localStorage.getItem('modoEscuroAtivo') === 'true') {
+                document.getElementById('corpo').classList.add('dark', 'bg-[#0b0f19]', 'text-[#f8fafc]');
+                document.getElementById('corpo').style.setProperty('--bg-spacing', '#0b0f19');
+                document.getElementById('corpo').style.setProperty('--fc-bg-day', '#131a26');
+                document.getElementById('btn-dark').innerText = "☀️ Modo Claro";
+            }
+        }
+
+        // IDENTIFICAÇÃO AUTOMÁTICA DE TAREFAS ATRASADAS E GESTÃO DE RISCOS
+        function verificarAtrasosEAlertasDeRisco() {
+            const hoje = new Date().toISOString().split('T')[0];
+            let houveMudanca = false;
+            let alertasRisco = [];
+
+            tarefas.forEach(t => {
+                const dataFim = t.dataFim || t.data;
+                if (dataFim && dataFim < hoje && t.status !== 'concluido') {
+                    if (t.status !== 'atrasado') {
+                        t.status = 'atrasado';
+                        houveMudanca = true;
+                    }
+                    alertasRisco.push(`<strong>${t.titulo}</strong> (Resp: ${t.responsavel}) ultrapassou o prazo de ${dataFim.split('-').reverse().join('/')}.`);
+                } else if (t.status === 'diretoria') {
+                    alertasRisco.push(`Aprovação Pendente com a Diretoria: <strong>${t.titulo}</strong>.`);
+                }
+            });
+
+            if (houveMudanca) {
+                localStorage.setItem('cosmosWorkTarefas', JSON.stringify(tarefas));
+            }
+
+            const painelAlertas = document.getElementById('painel-alertas-risco');
+            const conteudoAlertas = document.getElementById('conteudo-alertas-risco');
+
+            if (alertasRisco.length > 0) {
+                painelAlertas.classList.remove('hidden');
+                conteudoAlertas.innerHTML = alertasRisco.map(a => `<p>• ${a}</p>`).join('');
+            } else {
+                painelAlertas.classList.add('hidden');
+            }
+        }
+
+        // ALTERNAR ENTRE VISUALIZAÇÕES DO CRONOGRAMA
+        function trocarVisao(tipoVisao) {
+            visaoAtual = tipoVisao;
+            const visoes = ['calendario', 'kanban', 'gantt', 'lista'];
+            
+            visoes.forEach(v => {
+                const btn = document.getElementById(`btn-visao-${v}`);
+                const card = document.getElementById(`card-${v === 'lista' ? 'lista-detalhada' : v}`);
+                
+                if (v === tipoVisao) {
+                    btn.className = "aba-ativa text-xs font-bold px-3 py-2 rounded-xl transition-all cursor-pointer";
+                    if(card) card.classList.remove('hidden');
+                } else {
+                    btn.className = "text-xs font-bold px-3 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-all cursor-pointer";
+                    if(card) card.classList.add('hidden');
+                }
+            });
+
+            renderizarVisaoAtiva();
+        }
+
+        function renderizarVisaoAtiva() {
+            const respFiltro = document.getElementById('filtro-responsavel').value;
+            const tarefasFiltradas = respFiltro === 'todos' ? tarefas : tarefas.filter(t => t.responsavel === respFiltro);
+
+            if (visaoAtual === 'calendario') reconstruirCalendario(tarefasFiltradas);
+            else if (visaoAtual === 'kanban') renderizarKanban(tarefasFiltradas);
+            else if (visaoAtual === 'gantt') renderizarGantt(tarefasFiltradas);
+            else if (visaoAtual === 'lista') renderizarTabelaDetalhada(tarefasFiltradas);
+        }
+
+        function reconstruirCalendario(eventosFiltrados = null) {
+            const calendarEl = document.getElementById('calendario');
+            if(!calendarEl) return;
+
+            const listaEventosFormatados = (eventosFiltrados || tarefas).map(t => {
+                const configStatus = STATUS_CONFIG[t.status] || STATUS_CONFIG.fazer;
+                const marcoIcon = t.eMarco ? '💎 ' : '';
+                return {
+                    id: t.id,
+                    title: `${marcoIcon}[${t.responsavel.split(' ')[0]}] ${t.titulo}`,
+                    start: t.dataInicio || t.data,
+                    end: t.dataFim ? somarDias(t.dataFim, 1) : t.data,
+                    backgroundColor: configStatus.bg,
+                    borderColor: configStatus.border,
+                    textColor: configStatus.text,
+                    extendedProps: { ...t }
+                };
+            });
+
+            if (calendar) calendar.destroy();
+
+            calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'dayGridMonth',
+                locale: 'pt-br',
+                headerToolbar: false,
+                events: listaEventosFormatados,
+                dateClick: function(info) { abrirModalEvento(info.dateStr); },
+                eventClick: function(info) { abrirModalVerEvento(info.event); },
+                datesSet: function() { 
+                    const titleEl = document.getElementById('calendar-title');
+                    if (titleEl) titleEl.innerText = calendar.view.title; 
+                }
+            });
+            calendar.render();
+        }
+
+        function somarDias(dataStr, dias) {
+            const d = new Date(dataStr);
+            d.setDate(d.getDate() + dias);
+            return d.toISOString().split('T')[0];
+        }
+
+        // RENDERIZAR QUADRO KANBAN
+        function renderizarKanban(listaTarefas) {
+            const colFazer = document.getElementById('kanban-fazer-andamento');
+            const colDiretoria = document.getElementById('kanban-diretoria');
+            const colConcluido = document.getElementById('kanban-concluido');
+
+            colFazer.innerHTML = ''; colDiretoria.innerHTML = ''; colConcluido.innerHTML = '';
+
+            listaTarefas.forEach(t => {
+                const config = STATUS_CONFIG[t.status] || STATUS_CONFIG.fazer;
+                const card = document.createElement('div');
+                card.className = "bg-slate-50 dark:bg-[#1e293b]/60 p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-2 text-xs shadow-xs cursor-pointer hover:border-sky-400";
+                card.onclick = () => abrirModalVerEvento({ extendedProps: t });
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start gap-1">
+                        <p class="font-bold text-slate-800 dark:text-white leading-snug">${t.eMarco ? '💎 ' : ''}${t.titulo}</p>
+                        <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase" style="background:${config.bg}; color:${config.text}; border:1px solid ${config.border}">${config.rotulo.split(' ')[0]}</span>
+                    </div>
+                    <p class="text-[10px] text-gray-500">👤 ${t.responsavel} ${t.categoria ? '• 🏷️ ' + t.categoria : ''}</p>
+                    <p class="text-[10px] text-slate-600 dark:text-slate-300 font-semibold">📅 ${t.dataFim ? t.dataFim.split('-').reverse().join('/') : t.data}</p>
+                `;
+
+                if (t.status === 'diretoria') colDiretoria.appendChild(card);
+                else if (t.status === 'concluido') colConcluido.appendChild(card);
+                else colFazer.appendChild(card);
+            });
+        }
+
+        // RENDERIZAR GRÁFICO DE GANTT (TIMELINE SIMPLIFICADA)
+        function renderizarGantt(listaTarefas) {
+            const container = document.getElementById('container-gantt-linhas');
+            container.innerHTML = '';
+
+            if (listaTarefas.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 italic text-center py-4">Nenhuma tarefa para exibir na linha do tempo.</p>`;
+                return;
+            }
+
+            listaTarefas.forEach(t => {
+                const config = STATUS_CONFIG[t.status] || STATUS_CONFIG.fazer;
+                const inicio = t.dataInicio || t.data || 'Sem data';
+                const fim = t.dataFim || t.data || 'Sem data';
+
+                const div = document.createElement('div');
+                div.className = "bg-slate-50 dark:bg-[#1e293b]/40 p-3 rounded-xl border border-slate-200 dark:border-slate-800 space-y-1.5 text-xs";
+                div.innerHTML = `
+                    <div class="flex justify-between items-center">
+                        <span class="font-bold text-slate-800 dark:text-white">${t.eMarco ? '💎 ' : ''}${t.titulo} <span class="text-[10px] text-gray-400">(${t.responsavel})</span></span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded" style="background:${config.bg}; color:${config.text}">${config.rotulo}</span>
+                    </div>
+                    <div class="w-full bg-slate-200 dark:bg-slate-800 h-3 rounded-full overflow-hidden">
+                        <div class="h-full rounded-full" style="width: 100%; background-color: ${config.border}"></div>
+                    </div>
+                    <div class="flex justify-between text-[10px] text-gray-400 font-semibold">
+                        <span>Início: ${inicio.split('-').reverse().join('/')}</span>
+                        <span>Término: ${fim.split('-').reverse().join('/')}</span>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // RENDERIZAR LISTA TABULAR DETALHADA
+        function renderizarTabelaDetalhada(listaTarefas) {
+            const container = document.getElementById('container-tabela-detalhada');
+            if (listaTarefas.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 italic text-center py-4">Nenhuma entrega cadastrada.</p>`;
+                return;
+            }
+
+            let html = `
+                <table class="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                    <thead class="bg-slate-100 dark:bg-slate-800 uppercase text-[10px] text-slate-500">
+                        <tr>
+                            <th class="p-2.5">Tarefa / Marco</th>
+                            <th class="p-2.5">Responsável</th>
+                            <th class="p-2.5">Período</th>
+                            <th class="p-2.5">Status</th>
+                            <th class="p-2.5">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+            `;
+
+            listaTarefas.forEach(t => {
+                const config = STATUS_CONFIG[t.status] || STATUS_CONFIG.fazer;
+                html += `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                        <td class="p-2.5 font-bold">${t.eMarco ? '💎 ' : ''}${t.titulo}</td>
+                        <td class="p-2.5">${t.responsavel}</td>
+                        <td class="p-2.5">${t.dataInicio ? t.dataInicio.split('-').reverse().join('/') : ''} até ${t.dataFim ? t.dataFim.split('-').reverse().join('/') : ''}</td>
+                        <td class="p-2.5"><span class="px-2 py-0.5 rounded text-[10px] font-bold" style="background:${config.bg}; color:${config.text}">${config.rotulo}</span></td>
+                        <td class="p-2.5"><button onclick="abrirModalVerEventoDirect('${t.id}')" class="text-sky-600 dark:text-sky-400 font-bold hover:underline cursor-pointer">Ver / Aprovar</button></td>
+                    </tr>
+                `;
+            });
+
+            html += `</tbody></table>`;
+            container.innerHTML = html;
+        }
+
+        function abrirModalVerEventoDirect(id) {
+            const t = tarefas.find(x => x.id === id);
+            if (t) abrirModalVerEvento({ extendedProps: t });
+        }
+
+        function inicializarGraficoStatus() {
+            const ctx = document.getElementById('graficoStatus').getContext('2d');
+            if (!ctx) return;
+            const escuroAtivo = localStorage.getItem('modoEscuroAtivo') === 'true';
+
+            graficoStatus = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['A Fazer', 'Em Execução', 'Em Diretoria', 'Concluídos', 'Atrasados'],
+                    datasets: [{
+                        data: [0, 0, 0, 0, 0],
+                        backgroundColor: ['#64748b', '#f59e0b', '#0284c7', '#10b981', '#f43f5e']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { position: 'right', labels: { color: escuroAtivo ? '#cbd5e1' : '#1e293b', font: { size: 10 } } } }
+                }
+            });
+        }
+
+        function atualizarInterfaceDashboard() {
+            let total = tarefas.length;
+            let concluidas = tarefas.filter(t => t.status === 'concluido').length;
+            let emDiretoria = tarefas.filter(t => t.status === 'diretoria').length;
+            let atrasadas = tarefas.filter(t => t.status === 'atrasado').length;
+            let fazer = tarefas.filter(t => t.status === 'fazer').length;
+            let andamento = tarefas.filter(t => t.status === 'andamento').length;
+
+            let pctConcluido = total > 0 ? Math.round((concluidas / total) * 100) : 0;
+
+            document.getElementById('txt-kpi-total').innerText = total;
+            document.getElementById('txt-kpi-percent').innerText = `${pctConcluido}%`;
+            document.getElementById('txt-kpi-diretoria').innerText = emDiretoria;
+            document.getElementById('txt-kpi-atrasadas').innerText = atrasadas;
+            document.getElementById('txt-kpi-concluidas').innerText = concluidas;
+
+            if (graficoStatus) {
+                graficoStatus.data.datasets[0].data = [fazer, andamento, emDiretoria, concluidas, atrasadas];
+                graficoStatus.update();
+            }
+
+            renderizarListaEntregas();
+            populaFiltroResponsavel();
+            renderizarVisaoAtiva();
+        }
+
+        function renderizarListaEntregas() {
+            const container = document.getElementById('container-lista-entregas');
+            if (!container) return;
+
+            document.getElementById('contador-entregas').innerText = `${tarefas.length} tarefas`;
+            if (tarefas.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 italic text-center py-2">Nenhuma tarefa cadastrada.</p>`;
+                return;
+            }
+
+            const tarefasOrdenadas = [...tarefas].sort((a, b) => new Date(a.dataFim || a.data) - new Date(b.dataFim || b.data));
+
+            container.innerHTML = '';
+            tarefasOrdenadas.forEach(t => {
+                const configStatus = STATUS_CONFIG[t.status] || STATUS_CONFIG.fazer;
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-slate-50 dark:bg-[#1e293b]/40 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs";
+                
+                div.innerHTML = `
+                    <div class="min-w-0 flex-1 pr-2">
+                        <p class="font-bold text-slate-800 dark:text-slate-100 truncate text-[11px]">${t.eMarco ? '💎 ' : ''}${t.titulo}</p>
+                        <p class="text-[10px] text-sky-600 dark:text-sky-400 font-semibold">👤 ${t.responsavel} • 📅 ${t.dataFim ? t.dataFim.split('-').reverse().join('/') : t.data}</p>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-md text-[9px] font-bold" style="background-color: ${configStatus.bg}; color: ${configStatus.text}; border: 1px solid ${configStatus.border}">${configStatus.rotulo}</span>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function populaFiltroResponsavel() {
+            const select = document.getElementById('filtro-responsavel');
+            const valorAtual = select.value;
+            select.innerHTML = `<option value="todos">👥 Todos os Responsáveis</option>`;
+
+            const responsaveisUnicos = [...new Set(tarefas.map(t => t.responsavel).filter(Boolean))];
+            responsaveisUnicos.forEach(resp => {
+                const opt = document.createElement('option');
+                opt.value = resp;
+                opt.innerText = `👤 ${resp}`;
+                select.appendChild(opt);
+            });
+
+            select.value = valorAtual || 'todos';
+        }
+
+        function aplicarFiltrosGerais() {
+            renderizarVisaoAtiva();
+        }
+
+        // SALVAR E GERENCIAR TAREFAS / MARCOS
+        function abrirModalEvento(dataPadrao = '') {
+            document.getElementById('evento-id').value = '';
+            document.getElementById('modal-titulo-cabecalho').innerText = "Cadastrar Tarefa no Cronograma";
+            document.getElementById('evento-titulo').value = '';
+            document.getElementById('evento-responsavel').value = '';
+            document.getElementById('evento-categoria').value = '';
+            document.getElementById('evento-data-inicio').value = dataPadrao || new Date().toISOString().split('T')[0];
+            document.getElementById('evento-data-fim').value = dataPadrao || new Date().toISOString().split('T')[0];
+            document.getElementById('evento-status').value = 'fazer';
+            document.getElementById('evento-prioridade').value = 'media';
+            document.getElementById('evento-e-marco').checked = false;
+            document.getElementById('evento-anexo').value = '';
+            document.getElementById('evento-descricao').value = '';
+            subtarefasFormTemp = [];
+            renderizarSubtarefasForm();
+
+            document.getElementById('modalEvento').classList.remove('hidden');
+        }
+
+        function fecharModalEvento() {
+            document.getElementById('modalEvento').classList.add('hidden');
+        }
+
+        function adicionarSubtarefaFormulario() {
+            const input = document.getElementById('input-subtarefa-nova');
+            const txt = input.value.trim();
+            if(!txt) return;
+            subtarefasFormTemp.push({ id: Date.now().toString(), texto: txt, concluida: false });
+            input.value = '';
+            renderizarSubtarefasForm();
+        }
+
+        function renderizarSubtarefasForm() {
+            const container = document.getElementById('container-subtarefas-form');
+            container.innerHTML = '';
+            subtarefasFormTemp.forEach((st, idx) => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-slate-100 dark:bg-slate-800 p-1.5 rounded text-xs";
+                div.innerHTML = `
+                    <span>• ${st.texto}</span>
+                    <button type="button" onclick="subtarefasFormTemp.splice(${idx},1); renderizarSubtarefasForm();" class="text-red-500 font-bold">✕</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function salvarEvento() {
+            const idExistente = document.getElementById('evento-id').value;
+            const titulo = document.getElementById('evento-titulo').value.trim();
+            const responsavel = document.getElementById('evento-responsavel').value.trim();
+            const categoria = document.getElementById('evento-categoria').value.trim();
+            const dataInicio = document.getElementById('evento-data-inicio').value;
+            const dataFim = document.getElementById('evento-data-fim').value;
+            const status = document.getElementById('evento-status').value;
+            const prioridade = document.getElementById('evento-prioridade').value;
+            const eMarco = document.getElementById('evento-e-marco').checked;
+            const anexo = document.getElementById('evento-anexo').value.trim();
+            const descricao = document.getElementById('evento-descricao').value.trim();
+
+            if (!titulo || !responsavel || !dataFim) {
+                alert("Por favor, preencha pelo menos Título, Responsável e Data de Término.");
+                return;
+            }
+
+            if (idExistente) {
+                const idx = tarefas.findIndex(t => t.id === idExistente);
+                if (idx !== -1) {
+                    tarefas[idx] = { ...tarefas[idx], titulo, responsavel, categoria, dataInicio, dataFim, data: dataFim, status, prioridade, eMarco, anexo, descricao, subtarefas: subtarefasFormTemp };
+                }
+            } else {
+                const novaTarefa = {
+                    id: Date.now().toString(),
+                    titulo, responsavel, categoria, dataInicio, dataFim, data: dataFim, status, prioridade, eMarco, anexo, descricao, subtarefas: subtarefasFormTemp
+                };
+                tarefas.push(novaTarefa);
+            }
+
+            localStorage.setItem('cosmosWorkTarefas', JSON.stringify(tarefas));
+
+            fecharModalEvento();
+            verificarAtrasosEAlertasDeRisco();
+            atualizarInterfaceDashboard();
+        }
+
+        // DETALHES E EDITAL DAS TAREFAS
+        function abrirModalVerEvento(eventObj) {
+            eventoAtualSelecionado = eventObj.extendedProps ? eventObj.extendedProps : eventObj;
+            const dados = eventoAtualSelecionado;
+
+            document.getElementById('ver-evento-titulo').innerText = `${dados.eMarco ? '💎 ' : ''}${dados.titulo}`;
+            document.getElementById('ver-evento-responsavel').innerText = dados.responsavel;
+            
+            const dtIni = dados.dataInicio ? dados.dataInicio.split('-').reverse().join('/') : '';
+            const dtFim = dados.dataFim ? dados.dataFim.split('-').reverse().join('/') : dados.data;
+            document.getElementById('ver-evento-datas').innerText = `${dtIni} até ${dtFim}`;
+            
+            document.getElementById('ver-evento-descricao').innerText = dados.descricao || 'Nenhuma diretriz cadastrada.';
+
+            const configStatus = STATUS_CONFIG[dados.status] || STATUS_CONFIG.fazer;
+            const badgeStatus = document.getElementById('ver-evento-status-badge');
+            badgeStatus.innerText = configStatus.rotulo;
+            badgeStatus.style.color = configStatus.border;
+
+            const badgePrio = document.getElementById('ver-evento-prioridade-badge');
+            badgePrio.innerText = dados.prioridade.toUpperCase();
+
+            const boxAnexo = document.getElementById('box-anexo');
+            if (dados.anexo) {
+                boxAnexo.classList.remove('hidden');
+                document.getElementById('ver-evento-anexo').href = dados.anexo;
+            } else {
+                boxAnexo.classList.add('hidden');
+            }
+
+            // Renderizar checklist de subtarefas
+            const containerSt = document.getElementById('ver-evento-subtarefas');
+            containerSt.innerHTML = '';
+            if (dados.subtarefas && dados.subtarefas.length > 0) {
+                dados.subtarefas.forEach((st, i) => {
+                    const div = document.createElement('div');
+                    div.className = "flex items-center gap-2";
+                    div.innerHTML = `
+                        <input type="checkbox" ${st.concluida ? 'checked' : ''} onchange="alternarSubtarefaVer(${i})" class="rounded cursor-pointer">
+                        <span class="${st.concluida ? 'line-through text-gray-400' : 'text-slate-700 dark:text-slate-300'}">${st.texto}</span>
+                    `;
+                    containerSt.appendChild(div);
+                });
+            } else {
+                containerSt.innerHTML = `<p class="text-gray-400 italic text-[11px]">Sem subtarefas registradas.</p>`;
+            }
+
+            document.getElementById('btn-excluir-evento').onclick = function() {
+                if (confirm(`Excluir a entrega "${dados.titulo}" do cronograma?`)) {
+                    tarefas = tarefas.filter(t => t.id !== dados.id);
+                    localStorage.setItem('cosmosWorkTarefas', JSON.stringify(tarefas));
+                    fecharModalVerEvento();
+                    atualizarInterfaceDashboard();
+                }
+            };
+
+            document.getElementById('modalVerEvento').classList.remove('hidden');
+        }
+
+        function fecharModalVerEvento() {
+            document.getElementById('modalVerEvento').classList.add('hidden');
+            eventoAtualSelecionado = null;
+        }
+
+        function alternarSubtarefaVer(index) {
+            if (!eventoAtualSelecionado) return;
+            eventoAtualSelecionado.subtarefas[index].concluida = !eventoAtualSelecionado.subtarefas[index].concluida;
+            const idxGlobal = tarefas.findIndex(t => t.id === eventoAtualSelecionado.id);
+            if (idxGlobal !== -1) {
+                tarefas[idxGlobal] = eventoAtualSelecionado;
+                localStorage.setItem('cosmosWorkTarefas', JSON.stringify(tarefas));
+            }
+        }
+
+        function alterarStatusDiretoria(novoStatus) {
+            if (!eventoAtualSelecionado) return;
+            const idx = tarefas.findIndex(t => t.id === eventoAtualSelecionado.id);
+            if (idx !== -1) {
+                tarefas[idx].status = novoStatus;
+                localStorage.setItem('cosmosWorkTarefas', JSON.stringify(tarefas));
+                fecharModalVerEvento();
+                verificarAtrasosEAlertasDeRisco();
+                atualizarInterfaceDashboard();
+            }
+        }
+
+        function abrirModalEdicao() {
+            if (!eventoAtualSelecionado) return;
+            const d = eventoAtualSelecionado;
+            fecharModalVerEvento();
+
+            document.getElementById('modal-titulo-cabecalho').innerText = "Editar Tarefa / Entrega";
+            document.getElementById('evento-id').value = d.id;
+            document.getElementById('evento-titulo').value = d.titulo;
+            document.getElementById('evento-responsavel').value = d.responsavel;
+            document.getElementById('evento-categoria').value = d.categoria || '';
+            document.getElementById('evento-data-inicio').value = d.dataInicio || d.data;
+            document.getElementById('evento-data-fim').value = d.dataFim || d.data;
+            document.getElementById('evento-status').value = d.status;
+            document.getElementById('evento-prioridade').value = d.prioridade;
+            document.getElementById('evento-e-marco').checked = !!d.eMarco;
+            document.getElementById('evento-anexo').value = d.anexo || '';
+            document.getElementById('evento-descricao').value = d.descricao || '';
+            subtarefasFormTemp = d.subtarefas ? [...d.subtarefas] : [];
+            renderizarSubtarefasForm();
+
+            document.getElementById('modalEvento').classList.remove('hidden');
+        }
+
+        // ANOTAÇÕES E DECISÕES DA DIRETORIA
+        function adicionarNota() {
+            const input = document.getElementById('input-nova-nota');
+            const texto = input.value.trim();
+            if(!texto) return;
+
+            notas.push({ id: Date.now().toString(), texto });
+            localStorage.setItem('cosmosWorkNotas', JSON.stringify(notas));
+            input.value = '';
+            renderizarNotas();
+        }
+
+        function excluirNota(idNota) {
+            notas = notas.filter(n => n.id !== idNota);
+            localStorage.setItem('cosmosWorkNotas', JSON.stringify(notas));
+            renderizarNotas();
+        }
+
+        function renderizarNotas() {
+            const container = document.getElementById('container-notas');
+            if(!container) return;
+            if(notas.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 italic text-center py-2">Nenhuma anotação registrada.</p>`;
+                return;
+            }
+            container.innerHTML = '';
+            notas.forEach(nota => {
+                const div = document.createElement('div');
+                div.className = "flex justify-between items-center bg-slate-50 dark:bg-[#1e293b]/30 p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 text-xs";
+                div.innerHTML = `<span class="text-slate-800 dark:text-slate-300 break-all pr-2">${nota.texto}</span><button onclick="excluirNota('${nota.id}')" class="text-gray-400 hover:text-red-500 p-1 cursor-pointer">🗑️</button>`;
+                container.appendChild(div);
+            });
+        }
+
+        // MODO ESCURO E UTILITÁRIOS
+        function alternarModoEscuro() {
+            const corpo = document.getElementById('corpo');
+            const btn = document.getElementById('btn-dark');
+            const estaEscuro = corpo.classList.contains('dark');
+
+            if (estaEscuro) {
+                corpo.classList.remove('dark', 'bg-[#0b0f19]', 'text-[#f8fafc]');
+                corpo.classList.add('bg-[#f0f4f8]', 'text-[#1e293b]');
+                corpo.style.setProperty('--bg-spacing', '#f0f4f8');
+                corpo.style.setProperty('--fc-bg-day', '#ffffff');
+                btn.innerText = "🌙 Modo Escuro";
+                localStorage.setItem('modoEscuroAtivo', 'false');
+            } else {
+                corpo.classList.remove('bg-[#f0f4f8]', 'text-[#1e293b]');
+                corpo.classList.add('dark', 'bg-[#0b0f19]', 'text-[#f8fafc]');
+                corpo.style.setProperty('--bg-spacing', '#0b0f19');
+                corpo.style.setProperty('--fc-bg-day', '#131a26');
+                btn.innerText = "☀️ Modo Claro";
+                localStorage.setItem('modoEscuroAtivo', 'true');
+            }
+
+            if (graficoStatus) {
+                graficoStatus.destroy();
+                inicializarGraficoStatus();
+            }
+            atualizarInterfaceDashboard();
+        }
+
+        function exportarDados() {
+            const dados = { tarefas, notas };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados));
+            const anchor = document.createElement('a');
+            anchor.setAttribute("href", dataStr);
+            anchor.setAttribute("download", "cosmos_work_diretoria_backup.json");
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+        }
+
+        function importarDados(event) {
+            const arquivo = event.target.files[0];
+            if (!arquivo) return;
+            const leitor = new FileReader();
+            leitor.onload = function(e) {
+                try {
+                    const dados = JSON.parse(e.target.result);
+                    if (dados.tarefas) localStorage.setItem('cosmosWorkTarefas', JSON.stringify(dados.tarefas));
+                    if (dados.notas) localStorage.setItem('cosmosWorkNotas', JSON.stringify(dados.notas));
+                    alert("Dados do Projeto e Diretoria Importados!");
+                    window.location.reload();
+                } catch(err) { alert("Erro ao importar o arquivo JSON."); }
+            };
+            leitor.readAsText(arquivo);
+        }
+
+        function limparTudoComSeguranca() {
+            if(confirm("Deseja apagar todo o cronograma do projeto e recomeçar do zero?")) {
+                localStorage.removeItem('cosmosWorkTarefas');
+                localStorage.removeItem('cosmosWorkNotas');
+                window.location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
